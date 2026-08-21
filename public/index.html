@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TRÈS BON | Gourmet Restaurant & Delivery</title>
+    
+    <!-- Favicon -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍔</text></svg>">
+    
+    <!-- Fonts & Icons -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Leaflet Map CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <!-- Stylesheet -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- Toast Notifications Area -->
+    <div class="toast-container" id="toast-area"></div>
+
+    <!-- Navigation Header -->
+    <nav class="navbar">
+        <div class="logo" onclick="showStore()"><i class="fa-solid fa-utensils"></i> TRÈS BON</div>
+        
+        <div class="nav-actions">
+            <button class="theme-toggle-btn" onclick="toggleTheme()" title="Toggle Dark/Light"><i class="fa-solid fa-moon" id="theme-icon"></i></button>
+            <button class="nav-btn active" id="btn-nav-menu" onclick="showStore()"><i class="fa-solid fa-utensils"></i> Menu</button>
+            
+            <!-- Customer Portal Link -->
+            <button class="nav-btn" id="btn-nav-orders" onclick="showCustomerPortal()" style="display: none;">
+                <i class="fa-solid fa-clock-rotate-left"></i> My Orders
+            </button>
+
+            <!-- Driver Portal Link -->
+            <button class="nav-btn" id="btn-nav-driver" onclick="showDriverPortal()" style="display: none; background: #e3f2fd; color: #1976d2;">
+                <i class="fa-solid fa-motorcycle"></i> Driver Portal
+            </button>
+
+            <!-- Admin Link -->
+            <button class="nav-btn" id="btn-admin-dash" onclick="showAdmin()" style="display: none; background: #ffebeb; color: var(--primary);">
+                <i class="fa-solid fa-gauge-high"></i> Dashboard
+            </button>
+
+            <!-- Auth Controls -->
+            <div id="auth-container">
+                <button class="nav-btn" onclick="openAuthModal()"><i class="fa-solid fa-user"></i> Login</button>
+            </div>
+
+            <!-- Cart Trigger -->
+            <button class="nav-btn cart-btn" onclick="toggleCart()">
+                <i class="fa-solid fa-bag-shopping"></i>
+                <span class="badge" id="cart-count">0</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Main Container -->
+    <main class="container">
+        
+        <!-- 1. Store View -->
+        <section id="store-view">
+            <div class="hero">
+                <div>
+                    <h1>Gourmet Flavors Delivered.</h1>
+                    <p>Signature smash burgers, artisanal Italian pastas, fresh salads and refreshing beverages.</p>
+                </div>
+            </div>
+
+            <div class="coupon-banner">
+                <div><i class="fa-solid fa-tag" style="color:var(--primary);"></i> <strong>Exclusive Promo:</strong> Use code <b style="color:var(--primary);">BON20</b> for 20% OFF or <b style="color:var(--primary);">TRES10</b> for 10% OFF!</div>
+            </div>
+
+            <div class="categories">
+                <button class="cat-btn active" onclick="filterMenu('All', this)">All</button>
+                <button class="cat-btn" onclick="filterMenu('Burgers', this)"><i class="fa-solid fa-burger"></i> Burgers</button>
+                <button class="cat-btn" onclick="filterMenu('Pasta', this)"><i class="fa-solid fa-bowl-food"></i> Pasta</button>
+                <button class="cat-btn" onclick="filterMenu('Salads', this)"><i class="fa-solid fa-leaf"></i> Salads</button>
+                <button class="cat-btn" onclick="filterMenu('Fries', this)"><i class="fa-solid fa-box"></i> Fries</button>
+                <button class="cat-btn" onclick="filterMenu('Drinks', this)"><i class="fa-solid fa-glass-water"></i> Drinks</button>
+            </div>
+
+            <div class="menu-grid" id="menu-container"></div>
+        </section>
+
+        <!-- 2. Customer Order Tracking & Live Map View -->
+        <section id="portal-view" class="app-view">
+            <div style="margin-bottom: 25px;">
+                <h2>My Orders & Live Real-Time Tracking</h2>
+                <p style="color:var(--text-muted); font-size:14px;">Instant live dispatch updates powered by WebSockets.</p>
+            </div>
+            
+            <div id="live-map-box" style="display:none; margin-bottom:25px; background:var(--surface); padding:16px; border-radius:var(--radius); border:1px solid var(--border); box-shadow:var(--shadow);">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                    <span style="font-weight:700; font-size:15px;"><i class="fa-solid fa-location-dot" style="color:var(--primary);"></i> Live Delivery Route</span>
+                    <span style="font-size:12px; color:var(--success); font-weight:700;">● Live GPS Connected</span>
+                </div>
+                <div id="map" style="height: 260px; width: 100%; border-radius: 10px;"></div>
+            </div>
+
+            <div id="customer-orders-list"></div>
+        </section>
+
+        <!-- 3. Driver Portal View -->
+        <section id="driver-view" class="app-view">
+            <div style="margin-bottom: 25px;">
+                <h2><i class="fa-solid fa-motorcycle" style="color:var(--primary);"></i> Driver Delivery Dashboard</h2>
+                <p style="color:var(--text-muted); font-size:14px;">Active orders assigned for instant dispatch.</p>
+            </div>
+            <div id="driver-orders-list"></div>
+        </section>
+
+        <!-- 4. Admin Dashboard View -->
+        <section id="admin-view" class="app-view">
+            <div class="stats-grid">
+                <div class="stat-card"><h3>Revenue</h3><div class="val" id="stat-rev">$0.00</div></div>
+                <div class="stat-card"><h3>Total Orders</h3><div class="val" id="stat-orders">0</div></div>
+                <div class="stat-card"><h3>Menu Items</h3><div class="val" id="stat-items">0</div></div>
+            </div>
+            <div class="dashboard-grid">
+                <div class="panel">
+                    <h3 style="margin-bottom:15px;"><i class="fa-solid fa-plus"></i> Add New Product</h3>
+                    <form onsubmit="handleAddItem(event)">
+                        <div class="form-group"><label>Product Name</label><input type="text" id="new-name" required placeholder="e.g. Truffle Bacon Burger"></div>
+                        <div class="form-group"><label>Category</label><select id="new-category" required><option value="Burgers">Burgers</option><option value="Pasta">Pasta</option><option value="Salads">Salads</option><option value="Fries">Fries</option><option value="Drinks">Drinks</option></select></div>
+                        <div class="form-group"><label>Price ($)</label><input type="number" step="0.01" id="new-price" required placeholder="12.00"></div>
+                        <div class="form-group"><label>Image URL</label><input type="url" id="new-img" required placeholder="https://..."></div>
+                        <div class="form-group"><label>Description</label><input type="text" id="new-desc" required placeholder="Ingredients..."></div>
+                        <button type="submit" class="btn-checkout">Save to Menu</button>
+                    </form>
+                </div>
+                <div class="panel">
+                    <h3 style="margin-bottom:15px;"><i class="fa-solid fa-receipt"></i> Orders & Status Dispatch</h3>
+                    <div style="overflow-x:auto;">
+                        <table>
+                            <thead><tr><th>Order #</th><th>Customer</th><th>Payment</th><th>Items</th><th>Total</th><th>Status Flow</th><th>Review</th></tr></thead>
+                            <tbody id="orders-list"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Cart Sidebar -->
+    <aside class="cart-sidebar" id="cart-sidebar">
+        <div class="cart-header"><h3>Your Cart</h3><button onclick="toggleCart()" style="background:none;border:none;font-size:18px;cursor:pointer;color:var(--text-dark);"><i class="fa-solid fa-xmark"></i></button></div>
+        <div class="cart-items" id="cart-items"></div>
+        <div class="cart-footer">
+            <div class="coupon-box"><input type="text" id="coupon-input" placeholder="Promo code (BON20)"><button class="btn-apply-coupon" onclick="applyCoupon()">Apply</button></div>
+            <div style="display:flex; justify-content:space-between; font-size:13px; color:var(--text-muted); margin-bottom:4px;"><span>Subtotal:</span><span id="cart-subtotal">$0.00</span></div>
+            <div id="discount-row" style="display:none; justify-content:space-between; font-size:13px; color:var(--primary); margin-bottom:6px;"><span>Discount (<span id="discount-label">0%</span>):</span><span id="cart-discount">-$0.00</span></div>
+            <div style="display:flex; justify-content:space-between; margin-bottom:12px;"><span style="font-weight:700;">Final Total:</span><strong id="cart-total" style="color:var(--primary); font-size:18px;">$0.00</strong></div>
+            <div class="payment-methods">
+                <label style="font-size: 13px; font-weight: 700;">Select Payment Method:</label>
+                <label class="payment-option"><input type="radio" name="payment_method" value="COD" checked onchange="togglePaymentInputs('COD')"><span><i class="fa-solid fa-truck"></i> Cash on Delivery (Pay to Driver)</span></label>
+                <label class="payment-option"><input type="radio" name="payment_method" value="CARD" onchange="togglePaymentInputs('CARD')"><span><i class="fa-solid fa-credit-card"></i> Pay by Card Online</span></label>
+                <div class="card-details-box" id="card-details-fields">
+                    <input type="text" id="card-holder" placeholder="Cardholder Name">
+                    <input type="text" id="card-num" placeholder="Card Number (XXXX XXXX XXXX XXXX)" maxlength="19" oninput="formatCardNumber(this)">
+                    <div class="card-row">
+                        <input type="text" id="card-exp" placeholder="MM/YY" maxlength="5" oninput="formatExpiry(this)">
+                        <input type="password" id="card-cvv" placeholder="CVV" maxlength="3">
+                    </div>
+                </div>
+            </div>
+            <button class="btn-checkout" onclick="handleCheckout()">Confirm & Place Order</button>
+        </div>
+    </aside>
+
+    <!-- Auth Modal -->
+    <div class="modal" id="auth-modal">
+        <div class="modal-box">
+            <button onclick="closeAuthModal()" style="position:absolute; right:15px; top:15px; border:none; background:none; font-size:18px; cursor:pointer; color:var(--text-dark);"><i class="fa-solid fa-xmark"></i></button>
+            <div class="modal-tabs">
+                <button class="tab-btn active" id="tab-login" onclick="switchAuthTab('login')">Sign In</button>
+                <button class="tab-btn" id="tab-reg" onclick="switchAuthTab('register')">Register</button>
+            </div>
+            <form id="form-login" onsubmit="handleLogin(event)">
+                <div class="form-group"><label>Username / Email</label><input type="text" id="login-user" required placeholder="admin, driver, or customer" autocomplete="off"></div>
+                <div class="form-group"><label>Password</label><div class="password-wrapper"><input type="password" id="login-pass" required placeholder="••••••••" autocomplete="new-password"><button type="button" class="toggle-password-btn" onclick="togglePasswordVisibility('login-pass', this)"><i class="fa-regular fa-eye"></i></button></div></div>
+                <button type="submit" class="btn-checkout">Sign In</button>
+            </form>
+            <form id="form-register" onsubmit="handleRegister(event)" style="display:none;">
+                <div class="form-group"><label>Full Name</label><input type="text" id="reg-name" required placeholder="John Doe" autocomplete="off"></div>
+                <div class="form-group"><label>Username</label><input type="text" id="reg-user" required placeholder="johndoe" autocomplete="off"></div>
+                <div class="form-group"><label>Password</label><div class="password-wrapper"><input type="password" id="reg-pass" required placeholder="••••••••" autocomplete="new-password"><button type="button" class="toggle-password-btn" onclick="togglePasswordVisibility('reg-pass', this)"><i class="fa-regular fa-eye"></i></button></div></div>
+                <button type="submit" class="btn-checkout">Create Account</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Review Modal -->
+    <div class="modal" id="review-modal">
+        <div class="modal-box">
+            <button onclick="closeReviewModal()" style="position:absolute; right:15px; top:15px; border:none; background:none; font-size:18px; cursor:pointer; color:var(--text-dark);"><i class="fa-solid fa-xmark"></i></button>
+            <h3 style="margin-bottom: 5px;">How was your order?</h3>
+            <p style="color:var(--text-muted); font-size:13px; margin-bottom:15px;">Tap the stars to rate your food & delivery experience.</p>
+            <form onsubmit="submitReview(event)">
+                <input type="hidden" id="review-order-id">
+                <div class="form-group"><label>Rating</label><div class="stars-select" id="star-rating-box"><i class="fa-solid fa-star active" onclick="setRating(1)"></i><i class="fa-solid fa-star" onclick="setRating(2)"></i><i class="fa-solid fa-star" onclick="setRating(3)"></i><i class="fa-solid fa-star" onclick="setRating(4)"></i><i class="fa-solid fa-star" onclick="setRating(5)"></i></div></div>
+                <div class="form-group"><label>Your Review (Optional)</label><textarea id="review-text" rows="3" placeholder="Tell us what you liked (optional)..."></textarea></div>
+                <button type="submit" class="btn-checkout">Submit Review</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Libraries -->
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
